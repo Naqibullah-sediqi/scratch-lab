@@ -387,6 +387,49 @@ ctl delete this clone` }],
       { type: "build", q: "Build one bonus project from the ideas list.", steps: ["Write your plan: what the player sees, does, and how it ends", "Build the main sprite and its movement", "Add scoring with a variable", "Add a game-over message", "Test it and share it"] },
     ],
   });
+  extra.push({
+    after: "List Projects & Sharing", name: "Coder's Toolkit", emoji: "🧰", color: "#00a8a8",
+    topic: "Algorithms, parallel scripts, wait until, buttons, timers, flags and gates",
+    badge: { name: "Toolkit Master", emoji: "🛠️", text: "You know the big ideas that real programmers use every day!" },
+    lesson: [
+      { title: "Algorithms: plan before you build", emoji: "🗺️", text: `<p>An <b>algorithm</b> is a list of steps that solves a job, written in plain words. For example, a rainfall: 1) hide the drop, 2) go to a random spot at the top, 3) show, 4) fall until the bottom, 5) repeat.</p><p>Once the words are clear, turning them into blocks is easy. Smart coders write the algorithm first!</p>`, script: `ctl forever
+  mo go to x: (op pick random (-200) to (200)) y: (170)
+  ctl repeat until {op (mo y position) < (-160)}
+    mo change y by (-6)` },
+      { title: "Two scripts at once", emoji: "🔀", text: `<p>Scratch can run many scripts <b>at the same time</b>. If two scripts both start with the green flag, one can make the sprite walk while the other changes costumes. That is called <b>concurrency</b>, just like you walking and listening to music together.</p><p>Careful! The scripts really take tiny turns, very quickly. If two sprites both check "am I touching you?", one may hide first and the other will miss it. The fix: let <b>one</b> sprite do the checking and <b>broadcast</b> a message to the other.</p>`, script: `ev when 🏁 clicked
+ctl forever
+  mo move (5) steps
+  mo if on edge, bounce
+
+ev when 🏁 clicked
+ctl forever
+  lo next costume
+  ctl wait (0.2) seconds` },
+      { title: "Wait until", emoji: "⏳", text: `<p>The <b>wait until</b> block pauses a script until its condition becomes true. It is perfect for a prize that waits quietly until a player touches it.</p>`, script: `ev when 🏁 clicked
+ctl wait until {se touching [Pacman v] ?}
+lo hide` },
+      { title: "Click buttons", emoji: "🔘", text: `<p>A button is just a sprite that you click. Make a sprite that looks like a button and give it a <b>when this sprite clicked</b> script. Add <b>Faster</b> and <b>Slower</b> buttons, and a variable called <b>speed</b>. The variable becomes a <b>remote control</b>: the wheel's turn block uses <b>speed</b>, so changing it changes the wheel at once.</p>`, script: `ev when this sprite clicked
+va change [speed v] by (1)
+
+ev when 🏁 clicked
+ctl forever
+  mo turn ↻ (va speed) degrees` },
+      { title: "Timers, flags and gates", emoji: "🚦", text: `<p><b>Timer:</b> set a variable to 30, wait one second, subtract one, and repeat. When it reaches 0, time is up!</p><p><b>Gate:</b> use a variable like <b>setupdone</b> that is 0 at first and 1 when the player finishes setup. The game waits until it is 1.</p><p><b>Picking from a set:</b> to choose a random colour from four, pick a random number from 1 to 4 and match each number to a colour.</p>`, script: `va set [time v] to (30)
+ctl repeat (30)
+  ctl wait (1) seconds
+  va change [time v] by (-1)
+lo say [Time is up!]` },
+      { title: "More tools: backdrops and your own blocks", emoji: "🎬", text: `<p><b>Backdrops:</b> a project can have many. <b>switch backdrop to</b> changes the scene, like a new level or a game-over screen. Any sprite or the Stage can use it.</p><p><b>Reuse:</b> if a set of blocks appears again and again, make it a custom block with a clear name and call it wherever needed. Short scripts are easier to fix!</p>` },
+    ],
+    practice: [
+      { type: "quiz", q: "What is an algorithm?", options: ["A kind of sprite", "A list of steps that solves a job", "A sound effect", "A backdrop"], answer: 1, why: "It is a step-by-step plan, written before the blocks." },
+      { type: "quiz", q: "Two scripts both start with the green flag. What happens?", options: ["Only one runs", "They both run at the same time", "Scratch crashes", "They run once each, forever apart"], answer: 1, why: "That is concurrency: the scripts take quick turns, so it looks simultaneous." },
+      { type: "quiz", q: "How do you avoid a race when two sprites sense touching each other?", options: ["Hide both", "Let one sprite check and broadcast a message", "Use more clones", "Make them bigger"], answer: 1, why: "A single checker means nothing is missed." },
+      { type: "fill", q: "time is 30. After 12 seconds of the timer loop, what is time?", answer: "18", why: "30 − 12 = 18." },
+      { type: "order", q: "Make a prize that waits until it is touched and then disappears.", blocks: ["ev when 🏁 clicked", "ctl wait until {se touching [Pacman v] ?}", "lo hide"] },
+      { type: "build", q: "Make a spinning wheel with remote-control buttons.", steps: ["Make a variable called speed", "Make a wheel that turns by speed in a forever loop", "Add a Faster button that adds 1 to speed", "Add a Slower button that subtracts 1 from speed"] },
+    ],
+  });
   const levels = LAB.levels;
   extra.forEach((lv) => {
     const idx = levels.findIndex((l) => l.name === lv.after);
