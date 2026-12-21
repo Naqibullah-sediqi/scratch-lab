@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CIY Club Scratch Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Baloo+2:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="sky" aria-hidden="true">
+    <span class="cloud c1">☁️</span><span class="cloud c2">☁️</span><span class="cloud c3">☁️</span>
+    <span class="doodle d1">🧩</span><span class="doodle d2">⭐</span><span class="doodle d3">🎨</span><span class="doodle d4">🎵</span>
+  </div>
+
+  <header class="topbar">
+    <a href="#/" class="logo">
+      <span class="logo-bot">🐱</span>
+      <span class="logo-text">CIY Club<small>Scratch Lab</small></span>
+    </a>
+    <nav class="topnav">
+      <a href="#/lab" class="navbtn">🗺️ <span>Levels</span></a>
+      <a href="#/badges" class="navbtn">🏅 <span>Badges</span></a>
+    </nav>
+    <div class="xp" title="Your stars">
+      <div class="xp-rank" id="rank">Scratch Kitten</div>
+      <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+      <div class="xp-stars"><span id="starCount">0</span> / <span id="starTotal">0</span> ⭐</div>
+    </div>
+  </header>
+
+  <nav class="crumbs" id="crumbs" aria-label="Where you are"></nav>
+  <main id="app" tabindex="-1"></main>
+
+  <footer class="foot">
+    <span>Made with 💛 for CIY Club coders</span>
+    <label class="switch"><input type="checkbox" id="unlockAll"> 🔓 Teacher mode (open every level)</label>
+    <button class="linkbtn" id="resetBtn">♻️ Start over</button>
+  </footer>
+
+  <div class="modal" id="badgeModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="badgeTitle">
+      <div class="modal-badge" id="badgeEmoji">🏅</div>
+      <p class="modal-kicker">New badge!</p>
+      <h2 id="badgeTitle">Badge</h2>
+      <p id="badgeText"></p>
+      <button class="btn big" id="badgeClose">Yay! 🎉</button>
+    </div>
+  </div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <script src="js/blocks.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

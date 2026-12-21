@@ -1,0 +1,550 @@
+/* ============================================================
+   Scratch Lab - the app
+   Flow:  Home → Scratch Lab (10 levels) → Level
+          Level = 📖 Study the lesson  →  🎮 Practice  →  🏅 Badge
+   Progress is saved in this browser (localStorage).
+   ============================================================ */
+(function () {
+  "use strict";
+
+  const STORE_KEY = "ciy-scratch-lab-v1";
+  const app = document.getElementById("app");
+  const crumbs = document.getElementById("crumbs");
+  const LEVELS = LAB.levels;
+  const TOTAL_TASKS = LEVELS.reduce((n, l) => n + l.practice.length, 0);
+
+  /* ---------- saved progress ---------- */
+  let state = load();
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (s && s.done) return Object.assign({ read: {}, seen: {}, done: {}, miss: {}, badges: {}, teacher: false }, s);
+    } catch (e) { /* ignore */ }
+    return { read: {}, seen: {}, done: {}, miss: {}, badges: {}, teacher: false };
+  }
+  function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ } }
+
+  const level = (id) => LEVELS.find((l) => l.id === +id);
+  const tkey = (lv, k) => `${lv.id}-${k}`;
+  const taskDone = (lv, k) => !!state.done[tkey(lv, k)];
+  const doneCount = (lv) => lv.practice.filter((_, k) => taskDone(lv, k)).length;
+  const levelDone = (lv) => doneCount(lv) === lv.practice.length;
+  const lessonRead = (lv) => !!state.read[lv.id];
+  const unlocked = (lv) => state.teacher || lv.id === 1 || levelDone(level(lv.id - 1));
+  const stars = () => Object.keys(state.done).length;
+  const esc = escHtml;
+
+  /* ---------- extra achievements ---------- */
+  const EXTRA_BADGES = [
+    { id: "first", name: "First Star", emoji: "⭐", text: "You finished your first practice task.", test: () => stars() >= 1 },
+    { id: "reader", name: "Bookworm", emoji: "📚", text: "You studied 5 lessons.", test: () => Object.keys(state.read).length >= 5 },
+    { id: "perfect", name: "Perfect Level", emoji: "💯", text: "You finished a level with zero wrong answers.", test: () => LEVELS.some((l) => levelDone(l) && !state.miss[l.id]) },
+    { id: "half", name: "Halfway Hero", emoji: "🚀", text: "You finished 5 levels.", test: () => LEVELS.filter(levelDone).length >= 5 },
+    { id: "builder", name: "Real Builder", emoji: "🛠️", text: "You built 3 projects in real Scratch.", test: () => LEVELS.filter((l) => l.practice.some((t, k) => t.type === "build" && taskDone(l, k))).length >= 3 },
+  ];
+  const ALL_BADGES = LEVELS.map((l) => ({ id: "lv" + l.id, name: l.badge.name, emoji: l.badge.emoji, text: l.badge.text, test: () => levelDone(l) })).concat(EXTRA_BADGES);
+
+  let badgeQueue = [];
+  function checkBadges() {
+    for (const b of ALL_BADGES) {
+      if (!state.badges[b.id] && b.test()) { state.badges[b.id] = Date.now(); badgeQueue.push(b); }
+    }
+    save();
+    showNextBadge();
+  }
+  const modal = document.getElementById("badgeModal");
+  function showNextBadge() {
+    if (!modal.hidden || !badgeQueue.length) return;
+    const b = badgeQueue.shift();
+    document.getElementById("badgeEmoji").textContent = b.emoji;
+    document.getElementById("badgeTitle").textContent = b.name;
+    document.getElementById("badgeText").textContent = b.text;
+    modal.hidden = false;
+    confetti();
+    document.getElementById("badgeClose").focus();
+  }
+  document.getElementById("badgeClose").onclick = () => { modal.hidden = true; showNextBadge(); };
+
+  /* ---------- header ---------- */
+  const RANKS = [[0, "Scratch Kitten 🐣"], [10, "Block Builder 🧱"], [25, "Script Wizard 🪄"], [40, "Game Maker 🎮"], [TOTAL_TASKS, "Scratch Master 👑"]];
+  function updateHeader() {
+    const got = stars();
+    document.getElementById("starCount").textContent = got;
+    document.getElementById("starTotal").textContent = TOTAL_TASKS;
+    document.getElementById("xpFill").style.width = (100 * got) / TOTAL_TASKS + "%";
+    let rank = RANKS[0][1];
+    for (const [n, r] of RANKS) if (got >= n) rank = r;
+    document.getElementById("rank").textContent = rank;
+    document.getElementById("unlockAll").checked = !!state.teacher;
+  }
+  function setCrumbs(parts) {
+    crumbs.innerHTML = parts.map(([t, h]) => (h ? `<a href="${h}">${t}</a>` : `<span>${t}</span>`)).join('<span class="sep">›</span>');
+  }
+  function setColor(c) { document.documentElement.style.setProperty("--lv", c || "#ff8a3d"); }
+
+  /* ======================================================
+     VIEW: Home - one big door into the Scratch Lab
+     ====================================================== */
+  function viewHome() {
+    setCrumbs([["🏠 Home"]]);
+    setColor("#ff8a3d");
+    const lvDone = LEVELS.filter(levelDone).length;
+    const startHref = continueHref();
+    app.innerHTML = `
+      <section class="hero">
+        <h1>Welcome, coder! 🎉</h1>
+        <p>Learn to make games, art and stories by snapping blocks together.</p>
+      </section>
+      <a class="lab-door" href="#/lab">
+        <div class="door-cat">🐱</div>
+        <div class="door-body">
+          <span class="door-kicker">Open the</span>
+          <h2>Scratch Lab</h2>
+          <p>${esc(LAB.blurb)}</p>
+          <div class="door-meta">
+            <span>🪜 ${LEVELS.length} levels</span>
+            <span>⭐ ${stars()} / ${TOTAL_TASKS} stars</span>
+            <span>🏅 ${lvDone} badges</span>
+          </div>
+          <div class="door-bar"><div style="width:${(100 * lvDone) / LEVELS.length}%"></div></div>
+        </div>
+        <div class="door-go">${stars() ? "Keep going ➜" : "Let's go ➜"}</div>
+      </a>
+      ${stars() ? `<p class="center"><a class="btn ghost" href="${startHref}">⏩ Jump back to where I was</a></p>` : ""}
+      <section class="how">
+        <h3>How every level works</h3>
+        <div class="how-steps">
+          <div class="how-step"><span>📖</span><b>1. Study</b><small>Flip through a short lesson with live examples.</small></div>
+          <div class="how-arrow">➜</div>
+          <div class="how-step"><span>🎮</span><b>2. Practice</b><small>Quizzes, block puzzles and real Scratch builds.</small></div>
+          <div class="how-arrow">➜</div>
+          <div class="how-step"><span>🏅</span><b>3. Badge</b><small>Earn a badge and open the next level.</small></div>
+        </div>
+      </section>`;
+  }
+  function continueHref() {
+    const lv = LEVELS.find((l) => unlocked(l) && !levelDone(l)) || LEVELS[LEVELS.length - 1];
+    if (!lessonRead(lv)) return `#/level/${lv.id}/study/${Math.min(state.seen[lv.id] || 0, lv.lesson.length - 1)}`;
+    const k = lv.practice.findIndex((_, i) => !taskDone(lv, i));
+    return `#/level/${lv.id}/practice/${k < 0 ? 0 : k}`;
+  }
+
+  /* ======================================================
+     VIEW: Scratch Lab - the map of 10 levels
+     ====================================================== */
+  function viewLab() {
+    setCrumbs([["🏠 Home", "#/"], ["🐱 Scratch Lab"]]);
+    setColor("#ff8a3d");
+    const nodes = LEVELS.map((lv, i) => {
+      const open = unlocked(lv);
+      const done = levelDone(lv);
+      const got = doneCount(lv);
+      let status, cls;
+      if (!open) { status = `🔒 Finish level ${lv.id - 1} to open`; cls = "locked"; }
+      else if (done) { status = `🏅 ${esc(lv.badge.name)}`; cls = "done"; }
+      else if (!lessonRead(lv)) { status = "📖 Study first"; cls = "now"; }
+      else { status = `🎮 Practice ${got}/${lv.practice.length}`; cls = "now"; }
+      const tag = open ? "a" : "div";
+      return `
+        <${tag} class="lvl ${cls} ${i % 2 ? "right" : "left"}" ${open ? `href="#/level/${lv.id}"` : 'aria-disabled="true"'} style="--lv:${lv.color}">
+          <div class="lvl-num">${open ? lv.emoji : "🔒"}<span>${lv.id}</span></div>
+          <div class="lvl-card">
+            <small>Level ${lv.id}</small>
+            <h3>${esc(lv.name)}</h3>
+            <p>${esc(lv.topic)}</p>
+            <div class="lvl-steps">
+              <span class="${lessonRead(lv) ? "ok" : ""}">📖 Study</span>
+              <span class="${done ? "ok" : ""}">🎮 Practice</span>
+            </div>
+            <div class="lvl-status">${status} ${open ? starRow(got, lv.practice.length) : ""}</div>
+          </div>
+        </${tag}>`;
+    }).join("");
+    app.innerHTML = `
+      <section class="hero small">
+        <h1>🐱 Scratch Lab</h1>
+        <p>Pick your level. In each one you <b>study the lesson first</b>, then <b>practice</b> to win the badge.</p>
+      </section>
+      <div class="path">${nodes}
+        <div class="path-end ${LEVELS.every(levelDone) ? "won" : ""}">👑<span>${LEVELS.every(levelDone) ? "Scratch Master!" : "Finish all 10 to become a Scratch Master"}</span></div>
+      </div>`;
+  }
+  function starRow(got, total) {
+    let s = "";
+    for (let i = 0; i < total; i++) s += `<i class="${i < got ? "on" : ""}">★</i>`;
+    return `<span class="starrow" aria-label="${got} of ${total} stars">${s}</span>`;
+  }
+
+  /* ---------- level header: Study → Practice → Badge ---------- */
+  function levelTop(lv, phase) {
+    const read = lessonRead(lv);
+    const done = levelDone(lv);
+    return `
+      <div class="lvl-head" style="--lv:${lv.color}">
+        <div class="lvl-head-emoji">${lv.emoji}</div>
+        <div><small>Level ${lv.id} of ${LEVELS.length}</small><h1>${esc(lv.name)}</h1></div>
+      </div>
+      <nav class="stepper" aria-label="Level steps">
+        <a href="#/level/${lv.id}/study/0" class="step ${phase === "study" ? "cur" : ""} ${read ? "ok" : ""}">
+          <span>📖</span><b>1. Study</b><small>${read ? "Done ✔" : `${lv.lesson.length} pages`}</small></a>
+        <div class="step-line ${read ? "ok" : ""}"></div>
+        ${read
+          ? `<a href="#/level/${lv.id}/practice/${firstOpenTask(lv)}" class="step ${phase === "practice" ? "cur" : ""} ${done ? "ok" : ""}">`
+          : `<div class="step locked" title="Study the lesson first">`}
+          <span>${read ? "🎮" : "🔒"}</span><b>2. Practice</b><small>${doneCount(lv)}/${lv.practice.length} stars</small>${read ? "</a>" : "</div>"}
+        <div class="step-line ${done ? "ok" : ""}"></div>
+        ${done ? `<a href="#/level/${lv.id}/done" class="step ok ${phase === "done" ? "cur" : ""}">` : `<div class="step locked">`}
+          <span>${done ? lv.badge.emoji : "🏅"}</span><b>3. Badge</b><small>${done ? esc(lv.badge.name) : "Not yet"}</small>${done ? "</a>" : "</div>"}
+      </nav>`;
+  }
+  const firstOpenTask = (lv) => { const k = lv.practice.findIndex((_, i) => !taskDone(lv, i)); return k < 0 ? 0 : k; };
+
+  /* ======================================================
+     VIEW: Study - lesson pages, one at a time
+     ====================================================== */
+  function viewStudy(lv, k) {
+    k = Math.max(0, Math.min(lv.lesson.length - 1, k || 0));
+    state.seen[lv.id] = Math.max(state.seen[lv.id] || 0, k);
+    save();
+    setColor(lv.color);
+    setCrumbs([["🏠 Home", "#/"], ["🐱 Scratch Lab", "#/lab"], [`Level ${lv.id}`], ["📖 Study"]]);
+    const s = lv.lesson[k];
+    const last = k === lv.lesson.length - 1;
+    const dots = lv.lesson.map((_, i) => `<a href="#/level/${lv.id}/study/${i}" class="dot ${i === k ? "cur" : ""} ${i <= (state.seen[lv.id] || 0) ? "seen" : ""}" aria-label="Page ${i + 1}"></a>`).join("");
+    app.innerHTML = `
+      ${levelTop(lv, "study")}
+      <article class="page" style="--lv:${lv.color}">
+        <div class="page-top"><span class="page-count">Page ${k + 1} of ${lv.lesson.length}</span><div class="dots">${dots}</div></div>
+        <div class="page-grid ${s.script || s.run ? "" : "solo"}">
+          <div class="page-text">
+            <h2><span class="page-emoji">${s.emoji}</span> ${esc(s.title)}</h2>
+            ${s.text}
+            ${s.tip ? `<div class="tip"><b>💡 Tip</b> ${esc(s.tip)}</div>` : ""}
+          </div>
+          ${s.run ? `<div class="page-side"><div class="side-label">Try it! Press 🏁 Run</div>${scriptHtml(s.run.script)}<div class="stage-host"></div></div>`
+            : s.script ? `<div class="page-side"><div class="side-label">The blocks</div>${scriptHtml(s.script)}</div>` : ""}
+        </div>
+        <div class="page-nav">
+          ${k > 0 ? `<a class="btn ghost" href="#/level/${lv.id}/study/${k - 1}">⬅ Back</a>` : `<a class="btn ghost" href="#/lab">⬅ Levels</a>`}
+          ${last
+            ? `<button class="btn big go" id="finishStudy">I studied it! Start practice 🎮</button>`
+            : `<a class="btn big" href="#/level/${lv.id}/study/${k + 1}">Next page ➡</a>`}
+        </div>
+      </article>`;
+    if (s.run) {
+      const st = new MiniStage(app.querySelector(".stage-host"), { grid: s.run.grid });
+      st.setScript(s.run.script);
+    }
+    const fin = document.getElementById("finishStudy");
+    if (fin) fin.onclick = () => {
+      state.read[lv.id] = true;
+      save();
+      checkBadges();
+      location.hash = `#/level/${lv.id}/practice/${firstOpenTask(lv)}`;
+    };
+  }
+
+  /* ======================================================
+     VIEW: Practice - one task at a time
+     ====================================================== */
+  function viewPractice(lv, k) {
+    if (!lessonRead(lv)) {
+      setCrumbs([["🏠 Home", "#/"], ["🐱 Scratch Lab", "#/lab"], [`Level ${lv.id}`], ["🎮 Practice"]]);
+      setColor(lv.color);
+      app.innerHTML = `${levelTop(lv, "practice")}
+        <div class="page center"><div class="big-emoji">📖</div><h2>Study the lesson first!</h2>
+        <p>Practice opens after you read all ${lv.lesson.length} lesson pages.</p>
+        <a class="btn big" href="#/level/${lv.id}/study/${Math.min(state.seen[lv.id] || 0, lv.lesson.length - 1)}">Go to the lesson 📖</a></div>`;
+      return;
+    }
+    k = Math.max(0, Math.min(lv.practice.length - 1, k || 0));
+    // can't skip ahead past the first unfinished task
+    const maxK = firstOpenTask(lv);
+    if (!state.teacher && !taskDone(lv, k) && k > maxK && !levelDone(lv)) k = maxK;
+    setColor(lv.color);
+    setCrumbs([["🏠 Home", "#/"], ["🐱 Scratch Lab", "#/lab"], [`Level ${lv.id}`], ["🎮 Practice"]]);
+    const t = lv.practice[k];
+    const done = taskDone(lv, k);
+    const kinds = { quiz: ["🤔", "Quick quiz"], order: ["🧩", "Block puzzle"], fill: ["✏️", "Fill the gap"], build: ["🛠️", "Build it in Scratch"] };
+    const dots = lv.practice.map((tt, i) => {
+      const can = state.teacher || taskDone(lv, i) || i <= maxK;
+      const cls = `tdot ${i === k ? "cur" : ""} ${taskDone(lv, i) ? "ok" : ""}`;
+      return can ? `<a class="${cls}" href="#/level/${lv.id}/practice/${i}" title="${kinds[tt.type][1]}">${taskDone(lv, i) ? "★" : i + 1}</a>` : `<span class="${cls} lock">${i + 1}</span>`;
+    }).join("");
+    app.innerHTML = `
+      ${levelTop(lv, "practice")}
+      <article class="page task" style="--lv:${lv.color}">
+        <div class="page-top"><span class="kind">${kinds[t.type][0]} ${kinds[t.type][1]}</span><div class="tdots">${dots}</div></div>
+        <h2 class="q">${t.q}</h2>
+        <div id="taskBody"></div>
+        <div class="feedback" id="fb" role="status" aria-live="polite"></div>
+        <div class="page-nav">
+          <a class="btn ghost" href="#/level/${lv.id}/study/0">📖 Peek at the lesson</a>
+          <button class="btn big go" id="nextBtn" ${done ? "" : "hidden"}>${k === lv.practice.length - 1 ? "Finish level 🏅" : "Next task ➡"}</button>
+        </div>
+      </article>`;
+    const body = document.getElementById("taskBody");
+    const fb = document.getElementById("fb");
+    const nextBtn = document.getElementById("nextBtn");
+    nextBtn.onclick = () => {
+      if (levelDone(lv)) location.hash = `#/level/${lv.id}/done`;
+      else {
+        const next = lv.practice.findIndex((_, i) => i > k && !taskDone(lv, i));
+        location.hash = `#/level/${lv.id}/practice/${next < 0 ? firstOpenTask(lv) : next}`;
+      }
+    };
+    const win = (msg) => {
+      fb.className = "feedback good";
+      fb.innerHTML = `<b>${pick(["Awesome!", "You got it!", "Super!", "Brilliant!", "Yes!"])} ⭐</b> ${msg || ""}`;
+      if (!taskDone(lv, k)) {
+        state.done[tkey(lv, k)] = Date.now();
+        save();
+        updateHeader();
+        miniBurst();
+        checkBadges();
+      }
+      nextBtn.hidden = false;
+      // refresh the dots/stepper without re-rendering the task
+      app.querySelectorAll(".tdot")[k].classList.add("ok");
+    };
+    const oops = (msg) => {
+      state.miss[lv.id] = (state.miss[lv.id] || 0) + 1;
+      save();
+      fb.className = "feedback bad";
+      fb.innerHTML = `<b>${pick(["Not quite!", "Almost!", "Oops!", "Try again!"])} 🙈</b> ${msg || "Have another go."}`;
+      fb.classList.remove("shake"); void fb.offsetWidth; fb.classList.add("shake");
+    };
+    if (done) { fb.className = "feedback good"; fb.innerHTML = `<b>Already done! ⭐</b> ${t.why ? esc(t.why) : ""}`; }
+
+    if (t.type === "quiz") renderQuiz(t, body, win, oops, done);
+    else if (t.type === "fill") renderFill(t, body, win, oops, done);
+    else if (t.type === "order") renderOrder(t, body, win, oops, done);
+    else if (t.type === "build") renderBuild(t, body, win, done, lv, k);
+  }
+
+  function renderQuiz(t, body, win, oops, done) {
+    body.innerHTML = `${t.script ? scriptHtml(t.script, "center-script") : ""}
+      <div class="options">${t.options.map((o, i) => `<button class="opt" data-i="${i}"><span>${"ABCD"[i]}</span> ${esc(o)}</button>`).join("")}</div>`;
+    body.querySelectorAll(".opt").forEach((b) => {
+      if (done && +b.dataset.i === t.answer) b.classList.add("right");
+      b.onclick = () => {
+        if (+b.dataset.i === t.answer) {
+          body.querySelectorAll(".opt").forEach((x) => (x.disabled = true));
+          b.classList.add("right");
+          win(esc(t.why));
+        } else { b.classList.add("wrong"); b.disabled = true; oops(); }
+      };
+    });
+  }
+
+  function renderFill(t, body, win, oops, done) {
+    body.innerHTML = `<div class="fill-wrap ${t.run ? "with-stage" : ""}">
+        <div>${scriptHtml(t.script, "center-script")}
+        <div class="fill-actions"><button class="btn" id="checkFill">${t.run ? "🏁 Run & check" : "✔ Check"}</button></div></div>
+        ${t.run ? '<div class="stage-host"></div>' : ""}
+      </div>`;
+    const slot = [...body.querySelectorAll(".bin.num, .bin.str")].find((e) => e.textContent.trim() === "__");
+    const input = document.createElement("input");
+    input.className = "fill-in";
+    input.setAttribute("aria-label", "Your answer");
+    input.size = 3;
+    input.placeholder = "?";
+    if (done) input.value = t.answer;
+    if (slot) slot.replaceWith(input);
+    else {
+      // the answer goes in its own box under the blocks
+      const row = document.createElement("div");
+      row.className = "answer-row";
+      row.innerHTML = "<b>My answer:</b> ";
+      row.appendChild(input);
+      input.size = 8;
+      input.classList.add("wide");
+      body.querySelector(".fill-actions").before(row);
+    }
+    let stage = null;
+    if (t.run) stage = new MiniStage(body.querySelector(".stage-host"), { grid: t.grid });
+    const norm = (v) => String(v).trim().toLowerCase();
+    const check = () => {
+      const v = input.value.trim();
+      if (!v) { input.focus(); return; }
+      const ok = norm(v) === norm(t.answer) || (!t.text && parseFloat(v) === parseFloat(t.answer));
+      if (stage) {
+        const src = t.script.replace("(__)", `(${v.replace(/[()]/g, "")})`);
+        stage.opts.onDone = () => (ok ? win(esc(t.why)) : oops("Look at what the cat did. Change the number and run again!"));
+        stage.run(src);
+      } else ok ? win(esc(t.why)) : oops();
+    };
+    body.querySelector("#checkFill").onclick = check;
+    input.onkeydown = (e) => { if (e.key === "Enter") check(); };
+    if (stage) stage.setScript(t.script.replace("(__)", `(${done ? t.answer : 0})`));
+    // keep the stage's own Run button in sync with what the student typed
+    if (stage) body.querySelector(".stage-btns .flag").onclick = check;
+    if (!done) setTimeout(() => input.focus(), 50);
+  }
+
+  function renderOrder(t, body, win, oops, done) {
+    const items = t.blocks.map((src, i) => ({ src, i }));
+    (t.extras || []).forEach((src) => items.push({ src, i: -1 }));
+    let pool = shuffle(items.slice());
+    // make sure the puzzle doesn't start already solved
+    if (pool.every((p, i) => p.i === i)) pool.reverse();
+    let placed = done ? t.blocks.map((src, i) => items[i]) : [];
+    if (done) pool = items.filter((p) => p.i < 0);
+    const groupOf = (i) => { for (const g of t.sameOk || []) if (g.includes(i)) return Math.min(...g); return i; };
+    body.innerHTML = `
+      <p class="howto">👆 Tap a block to add it to your script. Tap it again in the script to take it back.${t.extras ? " <b>Careful:</b> not every block belongs!" : ""}</p>
+      <div class="order-wrap ${t.run ? "with-stage" : ""}">
+        <div class="tray"><div class="tray-label">🧰 Blocks</div><div class="tray-items" id="pool"></div></div>
+        <div class="tray script-area"><div class="tray-label">📜 Your script</div><div class="tray-items" id="placed"></div></div>
+        ${t.run ? '<div class="stage-host"></div>' : ""}
+      </div>
+      <div class="fill-actions"><button class="btn" id="checkOrder">${t.run ? "🏁 Run & check" : "✔ Check my script"}</button> <button class="btn ghost" id="resetOrder">↺ Start over</button></div>`;
+    let stage = null;
+    if (t.run) stage = new MiniStage(body.querySelector(".stage-host"), { grid: t.grid });
+    const draw = () => {
+      body.querySelector("#pool").innerHTML = pool.map((p, n) => `<button class="piece" data-n="${n}" aria-label="Add block">${scriptHtml(p.src)}</button>`).join("") || '<span class="empty-note">All blocks used!</span>';
+      body.querySelector("#placed").innerHTML = placed.map((p, n) => `<button class="piece" data-n="${n}" aria-label="Remove block">${scriptHtml(p.src)}</button>`).join("") || '<span class="empty-note">Tap blocks to build here ⬅</span>';
+      body.querySelectorAll("#pool .piece").forEach((b) => (b.onclick = () => { placed.push(pool.splice(+b.dataset.n, 1)[0]); draw(); }));
+      body.querySelectorAll("#placed .piece").forEach((b) => (b.onclick = () => { pool.push(placed.splice(+b.dataset.n, 1)[0]); draw(); }));
+      if (stage) stage.setScript(placed.map((p) => p.src).join("\n"));
+    };
+    draw();
+    body.querySelector("#resetOrder").onclick = () => { pool = shuffle(items.slice()); placed = []; draw(); };
+    body.querySelector("#checkOrder").onclick = () => {
+      if (!placed.length) { oops("Your script is empty. Tap some blocks first!"); return; }
+      const ok = placed.length === t.blocks.length && placed.every((p, n) => p.i >= 0 && groupOf(p.i) === groupOf(n));
+      const hint = placed.some((p) => p.i < 0) ? "One of your blocks doesn't belong. Take it out!"
+        : placed.length < t.blocks.length ? "Some blocks are still missing." : "The order isn't right yet. Remember: Scratch runs top to bottom!";
+      if (stage) { stage.opts.onDone = () => (ok ? win() : oops(hint)); stage.run(placed.map((p) => p.src).join("\n")); }
+      else ok ? win() : oops(hint);
+    };
+  }
+
+  function renderBuild(t, body, win, done, lv, k) {
+    const saved = state.done[tkey(lv, k)] ? t.steps.map(() => true) : (state.ticks && state.ticks[tkey(lv, k)]) || [];
+    body.innerHTML = `
+      <div class="build">
+        <p>Open <a href="https://scratch.mit.edu/projects/editor/" target="_blank" rel="noopener">Scratch ↗</a> and make this. Tick each step when it works.</p>
+        <ul class="checks">${t.steps.map((s, i) => `<li><label><input type="checkbox" data-i="${i}" ${saved[i] ? "checked" : ""}> <span>${esc(s)}</span></label></li>`).join("")}</ul>
+        <button class="btn" id="builtIt" ${done ? "" : "disabled"}>🎉 I built it!</button>
+        <p class="small muted">Show your teacher or a friend when it's done!</p>
+      </div>`;
+    const boxes = [...body.querySelectorAll(".checks input")];
+    const btn = body.querySelector("#builtIt");
+    const sync = () => {
+      const ticks = boxes.map((b) => b.checked);
+      state.ticks = state.ticks || {};
+      state.ticks[tkey(lv, k)] = ticks;
+      save();
+      btn.disabled = !ticks.every(Boolean);
+    };
+    boxes.forEach((b) => (b.onchange = sync));
+    sync();
+    btn.onclick = () => win("You made a real Scratch project!");
+  }
+
+  /* ======================================================
+     VIEW: Level done - the badge
+     ====================================================== */
+  function viewDone(lv) {
+    if (!levelDone(lv)) { location.hash = `#/level/${lv.id}`; return; }
+    setColor(lv.color);
+    setCrumbs([["🏠 Home", "#/"], ["🐱 Scratch Lab", "#/lab"], [`Level ${lv.id}`], ["🏅 Badge"]]);
+    const next = level(lv.id + 1);
+    app.innerHTML = `
+      ${levelTop(lv, "done")}
+      <div class="page center celebrate" style="--lv:${lv.color}">
+        <div class="badge-big">${lv.badge.emoji}</div>
+        <p class="modal-kicker">Level ${lv.id} complete!</p>
+        <h2>${esc(lv.badge.name)}</h2>
+        <p>${esc(lv.badge.text)}</p>
+        <p>${starRow(doneCount(lv), lv.practice.length)}</p>
+        <div class="page-nav center">
+          <a class="btn ghost" href="#/lab">🗺️ All levels</a>
+          ${next ? `<a class="btn big go" href="#/level/${next.id}">Level ${next.id}: ${esc(next.name)} ➡</a>` : `<a class="btn big go" href="#/badges">See all my badges 👑</a>`}
+        </div>
+      </div>`;
+    confetti();
+  }
+
+  /* ======================================================
+     VIEW: Badges
+     ====================================================== */
+  function viewBadges() {
+    setColor("#8b5cf6");
+    setCrumbs([["🏠 Home", "#/"], ["🏅 My badges"]]);
+    const got = ALL_BADGES.filter((b) => state.badges[b.id]).length;
+    app.innerHTML = `
+      <section class="hero small"><h1>🏅 My badges</h1><p>You have <b>${got}</b> of <b>${ALL_BADGES.length}</b> badges and <b>${stars()}</b> of <b>${TOTAL_TASKS}</b> stars.</p></section>
+      <div class="badges">${ALL_BADGES.map((b) => `
+        <div class="badge ${state.badges[b.id] ? "on" : ""}">
+          <div class="badge-emoji">${state.badges[b.id] ? b.emoji : "❔"}</div>
+          <b>${esc(b.name)}</b><small>${esc(b.text)}</small>
+        </div>`).join("")}</div>`;
+  }
+
+  /* ---------- router ---------- */
+  function route() {
+    const h = location.hash.replace(/^#\/?/, "").split("/");
+    updateHeader();
+    window.scrollTo(0, 0);
+    if (h[0] === "lab") return viewLab();
+    if (h[0] === "badges") return viewBadges();
+    if (h[0] === "level") {
+      const lv = level(h[1]);
+      if (!lv) return viewLab();
+      if (!unlocked(lv)) { location.hash = "#/lab"; return; }
+      if (h[2] === "study") return viewStudy(lv, +h[3] || 0);
+      if (h[2] === "practice") return viewPractice(lv, +h[3] || 0);
+      if (h[2] === "done") return viewDone(lv);
+      // just "#/level/N": go to the right step
+      if (levelDone(lv)) { location.hash = `#/level/${lv.id}/done`; return; }
+      if (!lessonRead(lv)) { location.hash = `#/level/${lv.id}/study/${Math.min(state.seen[lv.id] || 0, lv.lesson.length - 1)}`; return; }
+      location.hash = `#/level/${lv.id}/practice/${firstOpenTask(lv)}`;
+      return;
+    }
+    viewHome();
+  }
+  window.addEventListener("hashchange", route);
+
+  document.getElementById("unlockAll").onchange = (e) => { state.teacher = e.target.checked; save(); route(); };
+  document.getElementById("resetBtn").onclick = () => {
+    if (!document.getElementById("resetBtn").dataset.sure) {
+      const b = document.getElementById("resetBtn");
+      b.dataset.sure = "1"; b.textContent = "Tap again to erase all progress";
+      setTimeout(() => { delete b.dataset.sure; b.textContent = "♻️ Start over"; }, 4000);
+      return;
+    }
+    state = { read: {}, seen: {}, done: {}, miss: {}, badges: {}, teacher: false };
+    save();
+    location.hash = "#/";
+    route();
+  };
+
+  /* ---------- little helpers ---------- */
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  const cv = document.getElementById("confetti");
+  const cx = cv.getContext("2d");
+  let bits = [], anim = null;
+  function confetti(n = 140) {
+    cv.width = innerWidth; cv.height = innerHeight;
+    const colors = ["#ffd23f", "#ff6b9a", "#4c97ff", "#59c059", "#9966ff", "#ff8a3d"];
+    for (let i = 0; i < n; i++) bits.push({ x: Math.random() * cv.width, y: -20 - Math.random() * 200, vx: (Math.random() - .5) * 4, vy: 2 + Math.random() * 4, r: Math.random() * 6.28, c: pick(colors), s: 6 + Math.random() * 6 });
+    if (!anim) tick();
+  }
+  function miniBurst() { confetti(45); }
+  function tick() {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    bits = bits.filter((b) => b.y < cv.height + 20);
+    for (const b of bits) {
+      b.x += b.vx; b.y += b.vy; b.vy += .05; b.r += .1;
+      cx.save(); cx.translate(b.x, b.y); cx.rotate(b.r); cx.fillStyle = b.c; cx.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2); cx.restore();
+    }
+    anim = bits.length ? requestAnimationFrame(tick) : null;
+    if (!anim) cx.clearRect(0, 0, cv.width, cv.height);
+  }
+
+  route();
+})();
