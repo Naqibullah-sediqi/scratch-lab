@@ -349,7 +349,7 @@
 
   function renderFill(t, body, win, oops, done) {
     body.innerHTML = `<div class="fill-wrap ${t.run ? "with-stage" : ""}">
-        <div>${scriptHtml(t.script, "center-script")}
+        <div>${t.script ? scriptHtml(t.script, "center-script") : ""}
         <div class="fill-actions"><button class="btn" id="checkFill">${t.run ? "🏁 Run & check" : "✔ Check"}</button></div></div>
         ${t.run ? '<div class="stage-host"></div>' : ""}
       </div>`;
@@ -379,14 +379,14 @@
       if (!v) { input.focus(); return; }
       const ok = norm(v) === norm(t.answer) || (!t.text && parseFloat(v) === parseFloat(t.answer));
       if (stage) {
-        const src = t.script.replace("(__)", `(${v.replace(/[()]/g, "")})`);
+        const src = (t.script || "").replace("(__)", `(${v.replace(/[()]/g, "")})`);
         stage.opts.onDone = () => (ok ? win(esc(t.why)) : oops("Look at what the cat did. Change the number and run again!"));
         stage.run(src);
       } else ok ? win(esc(t.why)) : oops();
     };
     body.querySelector("#checkFill").onclick = check;
     input.onkeydown = (e) => { if (e.key === "Enter") check(); };
-    if (stage) stage.setScript(t.script.replace("(__)", `(${done ? t.answer : 0})`));
+    if (stage) stage.setScript((t.script || "").replace("(__)", `(${done ? t.answer : 0})`));
     // keep the stage's own Run button in sync with what the student typed
     if (stage) body.querySelector(".stage-btns .flag").onclick = check;
     if (!done) setTimeout(() => input.focus(), 50);
