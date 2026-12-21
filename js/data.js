@@ -1,6 +1,6 @@
 /* ============================================================
    Scratch Lab course content
-   One Lab > 10 Levels. Every Level = Lesson (study) + Practice.
+   One Lab > many Levels. Every Level = Lesson (study) + Practice.
    Lesson slides:  { title, emoji, text, script?, run?, tip? }
    Practice tasks:
      quiz  - pick the right answer
@@ -12,7 +12,7 @@
 const LAB = {
   name: "Scratch Lab",
   emoji: "🐱",
-  blurb: "Snap colourful blocks together to make games, art, music and stories. Ten levels, from your very first script to lists and word games.",
+  blurb: "Snap colourful blocks together to make games, art, music and stories. Many levels, from your very first script to lists and word games.",
   levels: [
     /* ======================================================= 1 */
     {

@@ -1,6 +1,6 @@
 /* ============================================================
    Scratch Lab - the app
-   Flow:  Home → Scratch Lab (10 levels) → Level
+   Flow:  Home → Scratch Lab (20 levels) → Level
           Level = 📖 Study the lesson  →  🎮 Practice  →  🏅 Badge
    Progress is saved in this browser (localStorage).
    ============================================================ */
@@ -130,7 +130,7 @@
   }
 
   /* ======================================================
-     VIEW: Scratch Lab - the map of 10 levels
+     VIEW: Scratch Lab - the map of all levels
      ====================================================== */
   function viewLab() {
     setCrumbs([["🏠 Home", "#/"], ["🐱 Scratch Lab"]]);
