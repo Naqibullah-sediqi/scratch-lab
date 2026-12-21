@@ -135,39 +135,49 @@
   function viewLab() {
     setCrumbs([["🏠 Home", "#/"], ["🐱 Scratch Lab"]]);
     setColor("#ff8a3d");
-    const nodes = LEVELS.map((lv, i) => {
-      const open = unlocked(lv);
-      const done = levelDone(lv);
-      const got = doneCount(lv);
-      let status, cls;
-      if (!open) { status = `🔒 Finish level ${lv.id - 1} to open`; cls = "locked"; }
-      else if (done) { status = `🏅 ${esc(lv.badge.name)}`; cls = "done"; }
-      else if (!lessonRead(lv)) { status = "📖 Study first"; cls = "now"; }
-      else { status = `🎮 Practice ${got}/${lv.practice.length}`; cls = "now"; }
+    const W = 600, GAP = 150, TOP = 90, n = LEVELS.length, H = TOP * 2 + GAP * (n - 1);
+    const pts = LEVELS.map((_, i) => ({ x: W / 2 + 190 * Math.sin(i * 1.05), y: TOP + i * GAP }));
+    let d = `M ${pts[0].x} ${pts[0].y}`;
+    for (let i = 1; i < n; i++) { const a = pts[i - 1], b = pts[i], m = (a.y + b.y) / 2; d += ` C ${a.x} ${m}, ${b.x} ${m}, ${b.x} ${b.y}`; }
+    const cur = Math.max(0, LEVELS.findIndex((l) => unlocked(l) && !levelDone(l)));
+    const allDone = LEVELS.every(levelDone);
+    const stops = LEVELS.map((lv, i) => {
+      const open = unlocked(lv), done = levelDone(lv), got = doneCount(lv);
+      const cls = !open ? "locked" : done ? "done" : "now";
+      const status = !open ? "🔒 Locked" : done ? "🏅 " + esc(lv.badge.name) : !lessonRead(lv) ? "📖 Study first" : `🎮 ${got}/${lv.practice.length}`;
+      const side = pts[i].x > W / 2 ? "lab-left" : "lab-right";
       const tag = open ? "a" : "div";
-      return `
-        <${tag} class="lvl ${cls} ${i % 2 ? "right" : "left"}" ${open ? `href="#/level/${lv.id}"` : 'aria-disabled="true"'} style="--lv:${lv.color}">
-          <div class="lvl-num">${open ? lv.emoji : "🔒"}<span>${lv.id}</span></div>
-          <div class="lvl-card">
-            <small>Level ${lv.id}</small>
-            <h3>${esc(lv.name)}</h3>
-            <p>${esc(lv.topic)}</p>
-            <div class="lvl-steps">
-              <span class="${lessonRead(lv) ? "ok" : ""}">📖 Study</span>
-              <span class="${done ? "ok" : ""}">🎮 Practice</span>
-            </div>
-            <div class="lvl-status">${status} ${open ? starRow(got, lv.practice.length) : ""}</div>
-          </div>
+      return `<${tag} class="stop ${cls} ${side} ${i === cur && !allDone ? "here" : ""}" ${open ? `href="#/level/${lv.id}"` : 'tabindex="0" role="button" aria-disabled="true"'}
+          style="left:${(100 * pts[i].x) / W}%;top:${(100 * pts[i].y) / H}%;--lv:${lv.color}" data-i="${i}">
+          <span class="stop-dot">${open ? lv.emoji : "🔒"}<b>${lv.id}</b></span>
+          <span class="stop-label"><strong>${esc(lv.name)}</strong><em>${status}</em></span>
+          ${i === cur && !allDone ? '<span class="walker" aria-hidden="true">🐱</span>' : ""}
         </${tag}>`;
     }).join("");
     app.innerHTML = `
       <section class="hero small">
         <h1>🐱 Scratch Lab</h1>
-        <p>Pick your level. In each one you <b>study the lesson first</b>, then <b>practice</b> to win the badge.</p>
+        <p>Follow the winding trail! <b>Study</b> each lesson, <b>practice</b>, and win the badge to open the next stop.</p>
       </section>
-      <div class="path">${nodes}
-        <div class="path-end ${LEVELS.every(levelDone) ? "won" : ""}">👑<span>${LEVELS.every(levelDone) ? "Scratch Master!" : "Finish all 10 to become a Scratch Master"}</span></div>
-      </div>`;
+      <div class="snake" style="aspect-ratio:${W} / ${H}">
+        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <path class="trail-bg" d="${d}"/><path class="trail-fill" id="trailFill" d="${d}"/>
+        </svg>
+        ${stops}
+        <div class="stop-end ${allDone ? "won" : ""}" style="top:${(100 * (H - 30)) / H}%">👑<span>${allDone ? "Scratch Master!" : `Finish all ${n} stops to become a Scratch Master`}</span></div>
+      </div>
+      <p class="center"><a class="btn ghost" href="#/play">🧪 Try the Block Playground</a></p>
+      <div class="toast" id="lockToast" hidden>🔒 Finish the stop before this one to open it!</div>`;
+    const path = document.getElementById("trailFill"), len = path.getTotalLength();
+    path.style.strokeDasharray = len; path.style.strokeDashoffset = len;
+    const frac = allDone ? 1 : cur / (n - 1);
+    requestAnimationFrame(() => requestAnimationFrame(() => { path.style.strokeDashoffset = len * (1 - frac); }));
+    const here = app.querySelector(".stop.here");
+    if (here) setTimeout(() => here.scrollIntoView({ block: "center", behavior: "smooth" }), 250);
+    app.querySelectorAll(".stop.locked").forEach((el) => el.addEventListener("click", () => {
+      el.classList.remove("wobble"); void el.offsetWidth; el.classList.add("wobble");
+      const t = document.getElementById("lockToast"); t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => (t.hidden = true), 2200);
+    }));
   }
   function starRow(got, total) {
     let s = "";

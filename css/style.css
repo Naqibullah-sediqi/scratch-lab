@@ -407,3 +407,29 @@ a.step:hover { background: #f6f5ff; }
 .trash.hot { background: #ffebee; }
 .play .tray-items { max-height: 480px; overflow: auto; }
 @media (max-width: 800px) { .order-wrap, .order-wrap.with-stage { grid-template-columns: 1fr; } }
+
+/* snake map */
+.snake { position: relative; max-width: 600px; margin: 10px auto 20px; width: 100%; }
+.snake svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.trail-bg, .trail-fill { fill: none; stroke-linecap: round; }
+.trail-bg { stroke: #d6dcef; stroke-width: 22; stroke-dasharray: 2 26; }
+.trail-fill { stroke: #ffbf00; stroke-width: 22; stroke-dasharray: 1; transition: stroke-dashoffset 2s ease-out; filter: drop-shadow(0 2px 0 rgba(0,0,0,.12)); }
+.stop { position: absolute; transform: translate(-50%, -50%); display: block; text-decoration: none; color: inherit; }
+.stop-dot { display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; background: var(--lv); font-size: 34px; border: 5px solid #fff; box-shadow: 0 5px 0 rgba(0,0,0,.18); position: relative; transition: transform .15s; }
+.stop-dot b { position: absolute; right: -6px; bottom: -6px; background: #fff; color: #333; font-size: 14px; border-radius: 999px; padding: 1px 7px; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+.stop:hover .stop-dot, .stop:focus-visible .stop-dot { transform: scale(1.12) rotate(-4deg); }
+.stop.locked { filter: grayscale(1); opacity: .6; cursor: not-allowed; }
+.stop.done .stop-dot { box-shadow: 0 0 0 6px rgba(89,192,89,.45), 0 5px 0 rgba(0,0,0,.18); }
+.stop.here .stop-dot { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 12px rgba(255,191,0,.5), 0 5px 0 rgba(0,0,0,.18); } }
+.stop-label { position: absolute; top: 50%; transform: translateY(-50%); background: #fff; border-radius: 14px; padding: 6px 12px; width: max-content; max-width: 150px; box-shadow: 0 3px 0 rgba(0,0,0,.1); display: grid; line-height: 1.2; font-size: 15px; }
+.stop-label em { font-style: normal; color: var(--muted); font-size: 13px; }
+.lab-right .stop-label { left: 88px; } .lab-left .stop-label { right: 88px; text-align: right; }
+.walker { position: absolute; top: -34px; left: 50%; font-size: 36px; transform: translateX(-50%); animation: hop 1s ease-in-out infinite; pointer-events: none; }
+@keyframes hop { 50% { transform: translate(-50%, -10px); } }
+.stop.wobble { animation: shake .4s; }
+.stop-end { position: absolute; left: 50%; transform: translate(-50%, -50%); text-align: center; font-size: 44px; }
+.stop-end span { display: block; font-size: 15px; font-weight: 700; color: var(--muted); max-width: 220px; }
+.stop-end.won { animation: hop 1s infinite; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #333; color: #fff; padding: 10px 18px; border-radius: 999px; z-index: 50; font-weight: 700; }
+@media (max-width: 480px) { .stop-dot { width: 58px; height: 58px; font-size: 26px; } .lab-right .stop-label { left: 68px; } .lab-left .stop-label { right: 68px; } .stop-label { max-width: 110px; font-size: 13px; padding: 4px 8px; } }
