@@ -347,6 +347,46 @@ ctl repeat until {op {op (se answer) = [open sesame]} or {op (va tries) = (3)}}
   va change [tries v] by (1)` }],
   };
   Object.keys(more).forEach((name) => { const lv = LAB.levels.find((l) => l.name === name); if (lv) lv.lesson.push(...more[name]); });
+  const moreLessons = {
+    "Word Game Projects": [{ title: "Shoot: a typing game", emoji: "🎯", text: `<p>In <b>Shoot</b>, letters fall from the top and the player must press the matching key before they land. Each falling letter is a clone showing a random letter. When the player presses the key, the game compares it with the clone's letter using <b>=</b>. A match removes the clone and adds a point.</p><p>It joins three ideas you know: <b>clones</b>, <b>random letters</b>, and <b>comparing strings</b>.</p>`, script: `ctl when I start as a clone
+va set [letter v] to (op letter (op pick random (1) to (26)) of [abcdefghijklmnopqrstuvwxyz])
+mo go to x: (op pick random (-200) to (200)) y: (170)
+ctl repeat until {op (mo y position) < (-160)}
+  mo change y by (-3)
+  ctl if {se key (va letter) pressed?} then
+    va change [score v] by (1)
+    ctl delete this clone
+ctl delete this clone` }],
+  };
+  Object.keys(moreLessons).forEach((n) => { const lv = LAB.levels.find((l) => l.name === n); if (lv) lv.lesson.push(...moreLessons[n]); });
+  const problems = {
+    "Hello, Scratch!": [{ type: "fill", q: "<b>Chapter problem:</b> What does 17 mod 5 give?", answer: "2", why: "17 = 3 × 5 + 2, so the remainder is 2." }],
+    "Move It!": [{ type: "fill", q: "<b>Chapter problem:</b> A sprite goes to x: 50 y: 20, then changes x by -80. What is x?", answer: "-30", why: "50 − 80 = −30." }],
+    "Draw with the Pen": [{ type: "fill", q: "<b>Chapter problem:</b> A regular shape has 5 sides. How many degrees should the pen turn at each corner? (360 ÷ sides)", answer: "72", why: "360 ÷ 5 = 72." }],
+    "Looks & Sounds": [{ type: "quiz", q: "<b>Chapter problem:</b> Which block puts a sprite in front of all the others?", options: ["go to front layer", "go to back layer", "hide", "next costume"], answer: 0, why: "Front layer draws the sprite on top." }],
+    "Messages & My Blocks": [{ type: "quiz", q: "<b>Chapter problem:</b> Why make your own block with an input, like <b>square (size)</b>?", options: ["It deletes sprites", "You can reuse it with different numbers", "It plays sound", "It speeds up the computer"], answer: 1, why: "An input lets one block do many jobs." }],
+    "Variables: Memory Boxes": [{ type: "fill", q: "<b>Chapter problem:</b> score is 4. After <b>change score by 3</b> then <b>set score to (score × 2)</b>, what is score?", answer: "14", why: "4 + 3 = 7, and 7 × 2 = 14." }],
+    "Making Decisions": [{ type: "quiz", q: "<b>Chapter problem:</b> Which is true when age = 12?", options: ["age > 12", "age < 12", "age > 10 and age < 15", "age = 13"], answer: 2, why: "12 is between 10 and 15." }],
+    "Loop-de-Loops": [{ type: "fill", q: "<b>Chapter problem:</b> count starts at 0 and the loop does <b>change count by 5</b> six times. What is count?", answer: "30", why: "5 × 6 = 30." }],
+    "Word Wizard": [{ type: "fill", q: "<b>Chapter problem:</b> What is the length of the word “scratch”?", answer: "7", why: "s-c-r-a-t-c-h is 7 letters." }],
+    "Lists & Collections": [{ type: "fill", q: "<b>Chapter problem:</b> The list is 2, 4, 6, 8. What is the average?", answer: "5", why: "Sum 20 ÷ 4 items = 5." }],
+  };
+  Object.keys(problems).forEach((n) => { const lv = LAB.levels.find((l) => l.name === n); if (lv) lv.practice.splice(lv.practice.length - 1, 0, ...problems[n]); });
+  extra.push({
+    after: "List Projects & Sharing", name: "Bonus Challenge Arcade", emoji: "🕹️", color: "#6c5ce7",
+    topic: "Bonus project ideas that mix everything you learned",
+    badge: { name: "Scratch Champion", emoji: "👑", text: "You finished the whole course and built bonus projects!" },
+    lesson: [
+      { title: "Plan like a pro", emoji: "📝", text: `<p>These bonus projects have no step-by-step recipe. You will <b>plan</b> and <b>build</b> them yourself, as real programmers do. Start every project by listing: what the player sees, what the player does, what the score is, and how the game ends.</p><p>Build in small steps, test after each one, and use your own <b>custom blocks</b> to keep scripts short.</p>` },
+      { title: "Project ideas", emoji: "💡", text: `<ul><li><b>Maze runner:</b> the player steers with arrow keys and must not touch the walls.</li><li><b>Quiz show:</b> questions and answers in lists with a final score.</li><li><b>Space dodger:</b> clones of rocks fall while a ship moves left and right.</li><li><b>Art machine:</b> a pen program with sliders for size, angle, and colour.</li><li><b>Pet simulator:</b> variables for hunger and happiness that change over time.</li></ul>` },
+      { title: "Debugging tips", emoji: "🐞", text: `<p>A <b>bug</b> is a mistake in a program. Find it like a detective: click a single script to run it alone, show variable monitors to watch values change, and add <b>say</b> blocks to print what is happening. Fix one thing at a time and test again.</p>` },
+    ],
+    practice: [
+      { type: "quiz", q: "What is a bug?", options: ["A sprite costume", "A mistake in a program", "A sound effect", "A kind of loop"], answer: 1, why: "Finding and fixing bugs is called debugging." },
+      { type: "quiz", q: "What is a good way to find a bug?", options: ["Delete everything", "Show variable monitors and test one script at a time", "Close Scratch", "Add more sprites"], answer: 1, why: "Watching values change shows you where things go wrong." },
+      { type: "build", q: "Build one bonus project from the ideas list.", steps: ["Write your plan: what the player sees, does, and how it ends", "Build the main sprite and its movement", "Add scoring with a variable", "Add a game-over message", "Test it and share it"] },
+    ],
+  });
   const levels = LAB.levels;
   extra.forEach((lv) => {
     const idx = levels.findIndex((l) => l.name === lv.after);
