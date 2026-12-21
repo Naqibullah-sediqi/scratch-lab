@@ -326,6 +326,27 @@ ctl repeat (li length of [questions v])
     t.blocks.forEach((b) => { if (/^\s/.test(b) && out.length) out[out.length - 1] += "\n" + b; else out.push(b); });
     t.blocks = out;
   }));
+  const more = {
+    "Hello, Scratch!": [{ title: "A tour of the tabs", emoji: "🗂️", text: `<p>Above the script area are three tabs. <b>Code</b> holds your blocks. <b>Costumes</b> holds the pictures of your sprite, which you can paint or edit in the Paint Editor. <b>Sounds</b> holds recordings and music clips you can trim and play.</p><p>The <b>Sprite list</b> under the Stage shows every character, and the <b>Backdrops</b> area manages the scenery. The <b>Toolbar</b> at the top lets you save, load, and choose a language. Click around and see what each one does!</p>` }],
+    "Draw with the Pen": [{ title: "Rotated squares", emoji: "🔷", text: `<p>Draw a square, turn a little, and draw another. Repeat, and the squares form a beautiful ring! This is a <b>nested loop</b>: an outer loop turns a little, and an inner loop draws the square.</p><p>Turning 10 degrees 36 times makes a complete circle of squares. Add <b>stamp</b> or change the pen colour each round for a stunning result.</p>`, script: `ev when 🏁 clicked
+pen pen down
+ctl repeat (36)
+  ctl repeat (4)
+    mo move (80) steps
+    mo turn ↻ (90) degrees
+  mo turn ↻ (10) degrees` }],
+    "Variables: Memory Boxes": [
+      { title: "Data types and automatic conversion", emoji: "🔢", text: `<p>Scratch values come in a few kinds: <b>numbers</b>, <b>text</b> (called strings), and <b>true/false</b>. The block shape tells you which: round blocks hold numbers or text, and pointy blocks hold true or false.</p><p>Scratch converts for you when it can. The text "5" is treated as the number 5 in a sum, and a number can be joined into a sentence. But "hello" + 1 makes no sense as a sum, so it counts as 0. Watch out for this when your answer looks odd!</p>`, tip: "If a calculation gives a strange result, check whether one of your values is really text." },
+      { title: "Scope: who can see a variable?", emoji: "🔭", text: `<p>When you create a variable you choose <b>For all sprites</b> or <b>For this sprite only</b>. A global variable like <b>score</b> can be used by every sprite. A private one, like an enemy's <b>health</b>, belongs to one sprite only.</p><p>Clones of a sprite each get their own copy of a private variable. That is how 20 coins can each remember their own value. This is called <b>scope</b>: where a variable can be seen.</p>` },
+      { title: "Getting input from the user", emoji: "⌨️", text: `<p>The <b>ask and wait</b> block shows a question and a typing box. What the player types is stored in <b>answer</b>. Read it right away, since the next ask replaces it! Save it in your own variable first.</p>`, script: `se ask [What is your number?] and wait
+va set [n v] to (se answer)
+lo say (op (va n) * (va n)) for (2) seconds` }],
+    "Loop-de-Loops": [{ title: "Passwords, counters and stopping", emoji: "🔐", text: `<p>A <b>forever if</b> pattern (a forever loop with an if inside) keeps watching for something. A <b>password check</b> asks again <b>until</b> the answer is right, and a counter limits the number of tries. The <b>stop</b> block ends a loop or the whole project when the job is done.</p><p>This also helps with <b>validating input</b>: keep asking until the player types something sensible, like a number above zero.</p>`, script: `va set [tries v] to (0)
+ctl repeat until {op {op (se answer) = [open sesame]} or {op (va tries) = (3)}}
+  se ask [Password?] and wait
+  va change [tries v] by (1)` }],
+  };
+  Object.keys(more).forEach((name) => { const lv = LAB.levels.find((l) => l.name === name); if (lv) lv.lesson.push(...more[name]); });
   const levels = LAB.levels;
   extra.forEach((lv) => {
     const idx = levels.findIndex((l) => l.name === lv.after);
