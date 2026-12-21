@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const STORE_KEY = "ciy-scratch-lab-v1";
+  const STORE_KEY = "ciy-scratch-lab-v2";
   const app = document.getElementById("app");
   const crumbs = document.getElementById("crumbs");
   const LEVELS = LAB.levels;
@@ -39,7 +39,7 @@
     { id: "first", name: "First Star", emoji: "⭐", text: "You finished your first practice task.", test: () => stars() >= 1 },
     { id: "reader", name: "Bookworm", emoji: "📚", text: "You studied 5 lessons.", test: () => Object.keys(state.read).length >= 5 },
     { id: "perfect", name: "Perfect Level", emoji: "💯", text: "You finished a level with zero wrong answers.", test: () => LEVELS.some((l) => levelDone(l) && !state.miss[l.id]) },
-    { id: "half", name: "Halfway Hero", emoji: "🚀", text: "You finished 5 levels.", test: () => LEVELS.filter(levelDone).length >= 5 },
+    { id: "half", name: "Halfway Hero", emoji: "🚀", text: "You finished half of all the levels.", test: () => LEVELS.filter(levelDone).length >= Math.ceil(LEVELS.length / 2) },
     { id: "builder", name: "Real Builder", emoji: "🛠️", text: "You built 3 projects in real Scratch.", test: () => LEVELS.filter((l) => l.practice.some((t, k) => t.type === "build" && taskDone(l, k))).length >= 3 },
   ];
   const ALL_BADGES = LEVELS.map((l) => ({ id: "lv" + l.id, name: l.badge.name, emoji: l.badge.emoji, text: l.badge.text, test: () => levelDone(l) })).concat(EXTRA_BADGES);
@@ -66,7 +66,7 @@
   document.getElementById("badgeClose").onclick = () => { modal.hidden = true; showNextBadge(); };
 
   /* ---------- header ---------- */
-  const RANKS = [[0, "Scratch Kitten 🐣"], [10, "Block Builder 🧱"], [25, "Script Wizard 🪄"], [40, "Game Maker 🎮"], [TOTAL_TASKS, "Scratch Master 👑"]];
+  const RANKS = [[0, "Scratch Kitten 🐣"], [Math.round(TOTAL_TASKS*0.15), "Block Builder 🧱"], [Math.round(TOTAL_TASKS*0.4), "Script Wizard 🪄"], [Math.round(TOTAL_TASKS*0.7), "Game Maker 🎮"], [TOTAL_TASKS, "Scratch Master 👑"]];
   function updateHeader() {
     const got = stars();
     document.getElementById("starCount").textContent = got;
@@ -386,38 +386,47 @@
     const items = t.blocks.map((src, i) => ({ src, i }));
     (t.extras || []).forEach((src) => items.push({ src, i: -1 }));
     let pool = shuffle(items.slice());
-    // make sure the puzzle doesn't start already solved
     if (pool.every((p, i) => p.i === i)) pool.reverse();
-    let placed = done ? t.blocks.map((src, i) => items[i]) : [];
-    if (done) pool = items.filter((p) => p.i < 0);
     const groupOf = (i) => { for (const g of t.sameOk || []) if (g.includes(i)) return Math.min(...g); return i; };
+    const pieceHtml = (p, k) => `<div class="piece" data-k="${k}">${scriptHtml(p.src)}</div>`;
     body.innerHTML = `
-      <p class="howto">👆 Tap a block to add it to your script. Tap it again in the script to take it back.${t.extras ? " <b>Careful:</b> not every block belongs!" : ""}</p>
+      <p class="howto">🖐️ <b>Drag</b> blocks from the toolbox into your script. Drop them in the order you want, drag to re-order, or drag a block back to the toolbox to remove it.${t.extras ? " <b>Careful:</b> not every block belongs!" : ""}</p>
       <div class="order-wrap ${t.run ? "with-stage" : ""}">
-        <div class="tray"><div class="tray-label">🧰 Blocks</div><div class="tray-items" id="pool"></div></div>
-        <div class="tray script-area"><div class="tray-label">📜 Your script</div><div class="tray-items" id="placed"></div></div>
+        <div class="tray"><div class="tray-label">🧰 Toolbox</div><div class="tray-items drag-list" id="pool"></div></div>
+        <div class="tray script-area"><div class="tray-label">📜 Your script</div><div class="tray-items drag-list" id="placed"></div></div>
         ${t.run ? '<div class="stage-host"></div>' : ""}
       </div>
       <div class="fill-actions"><button class="btn" id="checkOrder">${t.run ? "🏁 Run & check" : "✔ Check my script"}</button> <button class="btn ghost" id="resetOrder">↺ Start over</button></div>`;
     let stage = null;
     if (t.run) stage = new MiniStage(body.querySelector(".stage-host"), { grid: t.grid });
-    const draw = () => {
-      body.querySelector("#pool").innerHTML = pool.map((p, n) => `<button class="piece" data-n="${n}" aria-label="Add block">${scriptHtml(p.src)}</button>`).join("") || '<span class="empty-note">All blocks used!</span>';
-      body.querySelector("#placed").innerHTML = placed.map((p, n) => `<button class="piece" data-n="${n}" aria-label="Remove block">${scriptHtml(p.src)}</button>`).join("") || '<span class="empty-note">Tap blocks to build here ⬅</span>';
-      body.querySelectorAll("#pool .piece").forEach((b) => (b.onclick = () => { placed.push(pool.splice(+b.dataset.n, 1)[0]); draw(); }));
-      body.querySelectorAll("#placed .piece").forEach((b) => (b.onclick = () => { pool.push(placed.splice(+b.dataset.n, 1)[0]); draw(); }));
-      if (stage) stage.setScript(placed.map((p) => p.src).join("\n"));
+    const $pool = $(body).find("#pool"), $placed = $(body).find("#placed");
+    const fill = (order, target) => { target.html(order.map((p) => pieceHtml(p, items.indexOf(p))).join("")); };
+    const placedItems = () => $placed.children(".piece").map(function () { return items[+$(this).attr("data-k")]; }).get();
+    const note = () => {
+      $pool.toggleClass("is-empty", !$pool.children(".piece").length);
+      $placed.toggleClass("is-empty", !$placed.children(".piece").length);
+      if (stage) stage.setScript(placedItems().map((p) => p.src).join("\n"));
     };
-    draw();
-    body.querySelector("#resetOrder").onclick = () => { pool = shuffle(items.slice()); placed = []; draw(); };
-    body.querySelector("#checkOrder").onclick = () => {
-      if (!placed.length) { oops("Your script is empty. Tap some blocks first!"); return; }
+    if (done) { fill(t.blocks.map((s, i) => items[i]), $placed); fill(items.filter((p) => p.i < 0), $pool); }
+    else fill(pool, $pool);
+    $(body).find(".drag-list").sortable({
+      connectWith: ".drag-list", items: "> .piece", tolerance: "pointer", placeholder: "drop-slot",
+      forcePlaceholderSize: true, cursor: "grabbing", appendTo: document.body, helper: "clone", zIndex: 9999,
+      update: note,
+    }).disableSelection();
+    // tap/click still works as a shortcut
+    $(body).on("click", ".piece", function () { const $p = $(this); $p.closest("#pool").length ? $placed.append($p) : $pool.append($p); note(); });
+    note();
+    $(body).find("#resetOrder").on("click", () => { fill(shuffle(items.slice()), $pool); $placed.empty(); note(); });
+    $(body).find("#checkOrder").on("click", () => {
+      const placed = placedItems();
+      if (!placed.length) { oops("Your script is empty. Drag some blocks in first!"); return; }
       const ok = placed.length === t.blocks.length && placed.every((p, n) => p.i >= 0 && groupOf(p.i) === groupOf(n));
-      const hint = placed.some((p) => p.i < 0) ? "One of your blocks doesn't belong. Take it out!"
+      const hint = placed.some((p) => p.i < 0) ? "One of your blocks doesn't belong. Drag it back out!"
         : placed.length < t.blocks.length ? "Some blocks are still missing." : "The order isn't right yet. Remember: Scratch runs top to bottom!";
       if (stage) { stage.opts.onDone = () => (ok ? win() : oops(hint)); stage.run(placed.map((p) => p.src).join("\n")); }
       else ok ? win() : oops(hint);
-    };
+    });
   }
 
   function renderBuild(t, body, win, done, lv, k) {
@@ -483,6 +492,38 @@
         </div>`).join("")}</div>`;
   }
 
+
+  /* ======================================================
+     VIEW: Playground - free drag-and-drop block workspace (jQuery UI)
+     ====================================================== */
+  const PLAY_BLOCKS = [
+    "ev when 🏁 clicked", "mo go to x: (0) y: (0)", "mo move (50) steps", "mo turn ↻ (90) degrees", "mo turn ↺ (90) degrees",
+    "mo glide (1) secs to x: (100) y: (50)", "pen pen down", "pen pen up", "pen erase all", "pen stamp", "pen set pen color to [#ff0000]",
+    "pen change pen size by (2)", "lo say [Hello!] for (2) seconds", "lo next costume", "lo change size by (10)", "lo show", "lo hide",
+    "ctl wait (0.5) seconds", "ctl repeat (4)\n  mo move (80) steps\n  mo turn ↻ (90) degrees", "ctl repeat (10)\n  mo move (20) steps\n  mo turn ↻ (36) degrees",
+    "ctl repeat (36)\n  mo move (10) steps\n  mo turn ↻ (10) degrees\n  pen stamp",
+  ];
+  function viewPlay() {
+    setColor("#4c97ff");
+    setCrumbs([["🏠 Home", "#/"], ["🧪 Playground", null]]);
+    app.innerHTML = `<section class="hero small"><h1>🧪 Block Playground</h1><p><b>Drag</b> blocks from the toolbox into your script. Drag to re-order. Drop a block on the 🗑️ to delete it. Then press <b>Run</b>!</p></section>
+      <div class="order-wrap with-stage play">
+        <div class="tray"><div class="tray-label">🧰 Toolbox (drag copies out)</div><div class="tray-items" id="palette">${PLAY_BLOCKS.map((b) => `<div class="piece" data-src="${esc(b)}">${scriptHtml(b)}</div>`).join("")}</div></div>
+        <div class="tray script-area"><div class="tray-label">📜 Your script</div><div class="tray-items drag-list" id="myscript"></div><div class="trash" id="trash">🗑️ drop here to delete</div></div>
+        <div class="stage-host"></div></div>
+      <div class="fill-actions"><button class="btn ghost" id="clearPlay">🧹 Clear script</button></div>`;
+    const stage = new MiniStage(app.querySelector(".stage-host"), { grid: true });
+    const $s = $("#myscript");
+    const sync = () => { stage.setScript($s.children(".piece").map(function () { return $(this).attr("data-src"); }).get().join("\n")); };
+    $("#palette .piece").draggable({ helper: "clone", connectToSortable: "#myscript", revert: "invalid", appendTo: document.body, zIndex: 9999 });
+    $s.sortable({ items: "> .piece", tolerance: "pointer", placeholder: "drop-slot", forcePlaceholderSize: true, appendTo: document.body, zIndex: 9999,
+      receive: sync, update: sync, stop: function () { $s.children(".ui-draggable").removeClass("ui-draggable ui-draggable-handle").css({ width: "", height: "", position: "", left: "", top: "" }); sync(); } });
+    $("#trash").droppable({ accept: ".piece", tolerance: "touch", hoverClass: "hot", drop: (e, ui) => { ui.draggable.remove(); sync(); } });
+    $s.on("dblclick", ".piece", function () { $(this).remove(); sync(); });
+    $("#clearPlay").on("click", () => { $s.empty(); sync(); });
+    sync();
+  }
+
   /* ---------- router ---------- */
   function route() {
     const h = location.hash.replace(/^#\/?/, "").split("/");
@@ -490,6 +531,7 @@
     window.scrollTo(0, 0);
     if (h[0] === "lab") return viewLab();
     if (h[0] === "badges") return viewBadges();
+    if (h[0] === "play") return viewPlay();
     if (h[0] === "level") {
       const lv = level(h[1]);
       if (!lv) return viewLab();

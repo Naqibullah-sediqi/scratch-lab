@@ -396,3 +396,14 @@ a.step:hover { background: #f6f5ff; }
 }
 .answer-row { text-align: center; font-size: 20px; margin: 6px 0; }
 .fill-in.wide { width: 140px; font-size: 20px; padding: 4px 10px; }
+
+/* drag and drop */
+.drag-list { min-height: 120px; width: 100%; }
+.drag-list .piece, #palette .piece { cursor: grab; touch-action: none; }
+.drop-slot { height: 38px; width: 100%; border: 3px dashed var(--purple, #9966ff); border-radius: 10px; background: rgba(153,102,255,.12); box-sizing: border-box; }
+.ui-sortable-helper, .ui-draggable-dragging { opacity: .92; box-shadow: 0 8px 18px rgba(0,0,0,.25); transform: rotate(-1.5deg); cursor: grabbing; }
+.drag-list.is-empty::before { content: "Drag blocks here ⬇"; color: var(--muted); font-style: italic; }
+.trash { margin-top: 12px; border: 3px dashed #e57373; border-radius: 14px; padding: 8px; text-align: center; color: #b71c1c; font-weight: 700; }
+.trash.hot { background: #ffebee; }
+.play .tray-items { max-height: 480px; overflow: auto; }
+@media (max-width: 800px) { .order-wrap, .order-wrap.with-stage { grid-template-columns: 1fr; } }
